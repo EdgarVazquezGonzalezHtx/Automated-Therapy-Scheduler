@@ -317,6 +317,7 @@
      ROUTING  (#find, #book, #community, #resources, #support, #account)
      ========================================================= */
   const VIEWS = ["find", "book", "community", "resources", "support", "account"];
+  const CHAT_FAB_VIEWS = ["find", "resources", "support", "account"];
 
   function go(view) {
     if (location.hash === "#" + view) route(); else location.hash = "#" + view;
@@ -329,6 +330,8 @@
     document.querySelectorAll("[data-nav]").forEach(a => {
       a.classList.toggle("active", a.dataset.nav === view);
     });
+    // Chat button shows only on the four main tabs, not while booking or in peer groups
+    $("#chat-fab").hidden = !CHAT_FAB_VIEWS.includes(view);
     if (view === "find") {
       $("#ins-input").value = state.insurance;
       $("#loc-input").value = state.location;
@@ -1649,7 +1652,9 @@
 
   function openSupportChatModal() {
     const dlg = $("#confirm");
+    dlg.classList.add("chat-dialog");
     dlg.innerHTML = `
+      <button type="button" class="dlg-x" data-dlg="close" aria-label="Close chat">×</button>
       <h2 id="confirm-h">Live Support Chat</h2>
       <p>Ask a question below. This is an automated assistant, not a substitute for professional care.</p>
       <div class="chat-log modal-chat-log" id="modal-chat-log" role="log" aria-live="polite" aria-label="Chat messages" tabindex="0">
@@ -1731,6 +1736,25 @@
     };
   }
 
+    // Scroll to the insurance form, then briefly highlight it once it is on screen.
+  function focusInsurancePanel() {
+    const panel = $("#insurance-panel");
+    let started = false;
+    const flash = () => {
+      if (started) return;
+      started = true;
+      window.removeEventListener("scrollend", flash);
+      panel.classList.remove("flash");
+      void panel.offsetWidth; // restart the animation if it was already running
+      panel.classList.add("flash");
+      setTimeout(() => panel.classList.remove("flash"), 2200);
+    };
+    window.addEventListener("scrollend", flash);
+    setTimeout(flash, 900); // fallback if the page was already in view or scrollend is unsupported
+    panel.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("#ins-input").focus({ preventScroll: true });
+  }
+
   /* =========================================================
      GLOBAL WIRING
      ========================================================= */
@@ -1746,10 +1770,7 @@
         $("#confirm").close();
         if (view === "insurance") {
           go("find");
-          setTimeout(() => {
-            $("#insurance-panel").scrollIntoView({ behavior: "smooth", block: "center" });
-            $("#ins-input").focus({ preventScroll: true });
-          }, 100);
+          setTimeout(focusInsurancePanel, 100);
         } else {
           go(view);
         }
@@ -1802,12 +1823,7 @@
       }
     });
 
-    $("#nav-insurance").addEventListener("click", e => {
-      e.preventDefault();
-      go("find");
-      $("#insurance-panel").scrollIntoView({ behavior: "smooth", block: "center" });
-      $("#ins-input").focus({ preventScroll: true });
-    });
+    $("#side-insurance").addEventListener("click", focusInsurancePanel);
 
     $("#saved-btn").addEventListener("click", () => {
       state.savedOnly = !state.savedOnly;
@@ -1819,7 +1835,8 @@
       const id = state.selectedId || (filtered()[0] && filtered()[0].id);
       if (id) startBooking(id); else toast("No providers to book. Clear your filters first.");
     });
-
+    
+    $("#confirm").addEventListener("close", () => $("#confirm").classList.remove("chat-dialog"));
     window.addEventListener("hashchange", route);
   }
 
