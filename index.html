@@ -18,13 +18,15 @@
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#find" data-nav="find">Find care</a>
+      <a href="#community" data-nav="community">Peer groups</a>
       <a href="#resources" data-nav="resources">Resources</a>
       <a href="#support" data-nav="support">Support</a>
       <a href="#account" data-nav="account">Account</a>
     </nav>
     <div class="top-actions">
-      <button class="btn" id="saved-btn" type="button" aria-pressed="false">Saved providers <span id="saved-count" class="count-pill" hidden>0</span></button>
-      <button class="btn primary" id="book-btn" type="button">Book a visit</button>
+      <button class="btn crisis-nav-btn" id="crisis-btn" type="button" data-dlg="crisis-help">Crisis help (988)</button>
+      <button class="btn" id="saved-btn" type="button" aria-pressed="false">Saved therapists <span id="saved-count" class="count-pill" hidden>0</span></button>
+      <button class="btn auth-pill" id="auth-btn" type="button" data-dlg="auth-status"></button>
     </div>
   </header>
 
@@ -32,27 +34,87 @@
 
     <!-- ===== Screen 1: Find care ===== -->
     <section id="view-find" class="view" aria-labelledby="find-h">
+
+      <div class="card intro-banner" id="intro-banner">
+        <div class="intro-copy">
+          <div>
+            <strong>How Mind Connect works</strong>
+            <p class="sub">1. Set your insurance, location, and needs &rarr; 2. Compare clinics &amp; clinicians &rarr; 3. Review details before confirming your visit.</p>
+          </div>
+          <div class="intro-actions">
+            <button type="button" class="btn accent" id="tour-btn" data-dlg="quick-tour">Quick guide</button>
+            <button type="button" class="btn subtle" id="dismiss-intro" aria-label="Dismiss overview">Hide</button>
+          </div>
+        </div>
+      </div>
+
       <div class="layout">
         <div class="col-main">
 
-          <form class="card search" id="search-form" role="search">
-            <label class="sr" for="q">Search therapists, specialties, or concerns</label>
-            <div class="field">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-              <input id="q" type="search" placeholder="Search therapists, specialties, or concerns" autocomplete="off">
+          <form class="card search-card" id="search-form" role="search">
+            <div class="search-row">
+              <label class="sr" for="q">Search clinics, clinicians, specialties, or concerns</label>
+              <div class="field">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input id="q" type="search" placeholder="Search therapists, clinics, specialties, or concerns (e.g. anxiety, couples)" autocomplete="off">
+              </div>
+              <button class="btn primary" type="submit">Search</button>
             </div>
-            <button class="btn primary" type="submit">Search</button>
+            <div class="search-suggestions" aria-label="Suggested searches">
+              <span class="sub">Try:</span>
+              <button type="button" class="suggest-pill" data-suggest="Anxiety">Anxiety</button>
+              <button type="button" class="suggest-pill" data-suggest="Couples">Couples therapy</button>
+              <button type="button" class="suggest-pill" data-suggest="Depression">Depression</button>
+              <button type="button" class="suggest-pill" data-suggest="Sliding scale">Sliding scale</button>
+              <button type="button" class="suggest-pill" data-suggest="Richardson">Richardson</button>
+            </div>
           </form>
 
-          <div class="card filters">
-            <div id="chips" class="chips" role="group" aria-label="Filter providers"></div>
-            <p id="count" class="count" aria-live="polite"></p>
-          </div>
+          <form class="card filters-panel" id="insurance-panel" aria-label="Filter care options">
+            <div class="filters-top-row">
+              <div class="ins-status-bar">
+                <span class="sub">Insurance &amp; location filters</span>
+                <span class="badge fmt" id="current-ins-badge">No insurance selected</span>
+              </div>
+              <a href="#account" class="text-link">Manage insurance card &amp; Member ID &rarr;</a>
+            </div>
+
+            <div class="filter-controls-grid">
+              <label>Your insurance
+                <select id="ins-input" class="full-select" aria-label="Filter by insurance provider"></select>
+              </label>
+              <label>Your city or state
+                <input id="loc-input" placeholder="e.g. Richardson, TX or Dallas" autocomplete="off">
+              </label>
+              <div class="filter-btn-group">
+                <button class="btn primary" type="submit" id="ins-submit-btn">Add insurance</button>
+                <button class="btn" type="button" id="ins-self">Self-pay (no insurance)</button>
+              </div>
+            </div>
+
+            <div class="filter-chip-row">
+              <div id="chips" class="chips" role="group" aria-label="Filter by specialty, format, and saved status"></div>
+              <div class="chip-bulk-actions">
+                <button type="button" class="link-btn subtle-link" id="select-all-filters">Select all specialties</button>
+                <button type="button" class="link-btn subtle-link" id="clear-all-filters">Clear all</button>
+              </div>
+            </div>
+
+            <div class="filter-meta-row">
+              <label class="chk-label" for="include-online-toggle">
+                <input type="checkbox" id="include-online-toggle" checked>
+                Include statewide online (video) clinics when filtering by location
+              </label>
+              <p id="ins-status" class="status-inline" aria-live="polite"></p>
+            </div>
+
+            <div id="active-filter-bar" class="active-filter-bar" hidden></div>
+          </form>
 
           <div class="list-head">
             <div>
-              <h1 id="find-h">Recommended providers</h1>
-              <p class="sub">Curated matches based on your search and availability</p>
+              <h1 id="find-h">Recommended clinics &amp; therapists</h1>
+              <p class="sub" id="count" aria-live="polite">Compare specialties, clinicians, and accepted insurance before booking</p>
             </div>
             <label class="sort">Sort by
               <select id="sort">
@@ -63,64 +125,34 @@
             </label>
           </div>
 
+          <div id="location-notice" class="notice-banner" hidden></div>
           <div id="provider-list" class="plist"></div>
-
-          <form class="card insurance" id="insurance-panel" aria-labelledby="ins-h">
-            <h2 id="ins-h">Insurance provider</h2>
-            <p class="sub">Enter or select your insurance provider to help narrow matching providers.</p>
-            <p class="sub" id="insurance-demo-note">Demo feature: Insurance filtering is simulated for this prototype.</p>
-            <div class="ins-grid">
-              <label>Insurance
-                <select id="ins-input" class="full-select" aria-describedby="insurance-demo-note"></select>
-              </label>
-              <label>Your location
-                <input id="loc-input" placeholder="City or state" autocomplete="off">
-              </label>
-            </div>
-            
-            <div class="row">
-              <button class="btn primary" type="submit">Update insurance</button>
-              <button class="btn" type="button" id="ins-self">I'll pay without insurance</button>
-            </div>
-            <p id="ins-status" class="status" aria-live="polite"></p>
-          </form>
         </div>
 
-        <aside class="col-side" aria-label="Support and visits">
+        <aside class="col-side" aria-label="Appointments and support">
+          <section class="card side visits-prominent" id="visits" aria-labelledby="visits-h"></section>
 
-          <section class="card side">
-            <h2>Patient connections</h2>
-            <div class="row two">
-              <button class="btn dark" type="button" data-go="community">Join</button>
-              <button class="btn" type="button" id="learn-peer" aria-expanded="false" aria-controls="peer-note">Learn more</button>
-            </div>
-            <p id="peer-note" class="note" hidden>Peer groups are anonymous. You choose an alias, and other members never see your name, insurance, or provider.</p>
-          </section>
+          <section class="card side" id="side-connections" aria-labelledby="conn-side-h"></section>
 
           <section class="card side help">
             <div class="help-title">
               <span class="help-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>
               <div>
                 <h2>Need help finding care?</h2>
-                <p class="sub">Chat with support for guidance on filters, availability, and next steps.</p>
+                <p class="sub">Get quick guidance on filters, insurance, or scheduling.</p>
               </div>
             </div>
-            <div class="row two">
-              <button class="btn" type="button" data-dlg="open-support">Chat support</button>
-              <button class="btn dark" type="button" data-dlg="call-support">Call support</button>
+            <div class="help-options">
+              <div class="help-option">
+                <button class="btn" type="button" data-dlg="open-support">Chat support</button>
+                <small class="sub">24/7 automated assistant for instant answers and navigation.</small>
+              </div>
+              <div class="help-option">
+                <button class="btn dark" type="button" data-dlg="call-support">Call support</button>
+                <small class="sub">Call <strong>(800) 555-0199</strong> or request a callback (Mon&ndash;Fri, 8 AM&ndash;8 PM CST).</small>
+              </div>
             </div>
           </section>
-
-          <section class="card side" id="visits" aria-labelledby="visits-h"></section>
-
-          <section class="card side" aria-labelledby="side-ins-h">
-            <h2 id="side-ins-h">Insurance</h2>
-            <p class="sub">Set your insurance to see which providers accept it.</p>
-            <div class="row two">
-              <button class="btn primary" type="button" id="side-insurance">Update insurance provider</button>
-            </div>
-          </section>
-
         </aside>
       </div>
     </section>
@@ -141,7 +173,7 @@
     <section id="view-account" class="view" hidden></section>
 
   </main>
-  
+
   <button type="button" class="chat-fab" id="chat-fab" data-dlg="open-support" aria-label="Open live chat support">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
     <span>Chat support</span>
